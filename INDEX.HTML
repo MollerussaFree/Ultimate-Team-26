@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ULTIMATE MANAGER 26</title>
+    <style>
+        :root { --bg: #0e1217; --panel: #1c212c; --primary: #00ff87; --accent: #00bcd4; --gold: #ffd700; --red: #ff4757; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background-color: var(--bg); color: white; margin: 0; padding: 0; 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            overflow-x: hidden; padding-bottom: 70px; user-select: none;
+        }
+
+        /* HEADER */
+        header { 
+            background: linear-gradient(135deg, #111, #222); padding: 15px; 
+            display: flex; justify-content: space-between; align-items: center; 
+            border-bottom: 2px solid var(--primary); position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+        }
+        .logo { font-weight: 900; font-size: 1.2rem; background: -webkit-linear-gradient(0deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .currency { background: #333; padding: 5px 12px; border-radius: 20px; font-weight: bold; border: 1px solid var(--gold); color: var(--gold); display: flex; align-items: center; gap: 5px; font-size: 0.9rem; }
+
+        /* NAV BAR INFERIOR */
+        .navbar { 
+            position: fixed; bottom: 0; width: 100%; background: #1a1a1a; 
+            display: flex; justify-content: space-around; padding: 10px 0; 
+            border-top: 1px solid #333; z-index: 200; backdrop-filter: blur(10px);
+        }
+        .nav-btn { background: none; border: none; color: #777; font-size: 0.7rem; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: 0.3s; }
+        .nav-btn span { font-size: 1.5rem; margin-bottom: 2px; }
+        .nav-btn.active { color: var(--primary); transform: translateY(-5px); }
+
+        /* PANTALLES */
+        .screen { display: none; padding: 20px; animation: fadeUp 0.4s ease; max-width: 800px; margin: 0 auto; }
+        .active-screen { display: block; }
+        @keyframes fadeUp { from {opacity:0; transform:translateY(20px);} to {opacity:1; transform:translateY(0);} }
+
+        /* CARTES JUGADOR (Estil FUT) */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 15px; }
+        .fut-card { 
+            background-image: linear-gradient(to bottom right, #2b2b2b, #1a1a1a);
+            border: 2px solid #555; border-radius: 8px; padding: 8px; text-align: center; 
+            position: relative; box-shadow: 0 4px 8px rgba(0,0,0,0.4); transition: transform 0.1s;
+        }
+        .fut-card:active { transform: scale(0.95); }
+        .card-gold { border-color: var(--gold); background-image: linear-gradient(to bottom right, #5c4d0a, #1a1a1a); }
+        .card-special { border-color: var(--accent); background-image: linear-gradient(to bottom right, #004d40, #1a1a1a); box-shadow: 0 0 10px var(--accent); }
+        
+        .card-rat { font-size: 1.4rem; font-weight: bold; display: block; line-height: 1; }
+        .card-pos { font-size: 0.7rem; color: #aaa; text-transform: uppercase; }
+        .card-name { font-size: 0.8rem; font-weight: bold; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* BOTIGA */
+        .pack { 
+            background: linear-gradient(45deg, #FFD700, #FFA500); color: black; 
+            border-radius: 15px; padding: 30px; margin-bottom: 20px; text-align: center; 
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3); cursor: pointer; transition: transform 0.2s;
+        }
+        .pack:active { transform: scale(0.98); }
+        .pack h2 { margin:0; font-size: 1.5rem; }
+        .pack p { margin: 5px 0; font-weight: bold; opacity: 0.8; }
+
+        /* PARTIT */
+        .match-box { background: black; border-radius: 10px; border: 1px solid #333; overflow: hidden; }
+        .scoreboard { display: flex; justify-content: space-between; padding: 15px; background: #222; font-family: monospace; font-size: 1.5rem; color: white; border-bottom: 1px solid #333; }
+        .field { height: 200px; background: linear-gradient(to right, #2c3e50, #27ae60, #2c3e50); position: relative; border-bottom: 2px solid white; }
+        .ball { width: 14px; height: 14px; background: white; border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); transition: all 0.5s ease-out; box-shadow: 0 0 10px white; }
+        
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 15px; background: #151515; }
+        .btn { padding: 15px; border: none; border-radius: 8px; font-weight: bold; color: white; cursor: pointer; font-size: 1rem; }
+        .btn-atk { background: var(--primary); color: black; }
+        .btn-def { background: var(--red); }
+        .btn-share { background: #333; color: white; width: 100%; margin-top: 20px; padding: 10px; border-radius: 8px; border: 1px solid #555; }
+
+        /* NOTIFICACIONS */
+        .modal { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); z-index: 999; display: none; justify-content: center; align-items: center; flex-direction: column; }
+        .walkout { font-size: 4rem; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); text-align: center; }
+        @keyframes popIn { from{transform:scale(0);} to{transform:scale(1);} }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">FC ULTIMATE 26</div>
+        <div class="currency">💰 <span id="userCoins">0</span></div>
+    </header>
+
+    <div id="screen-home" class="screen active-screen">
+        <h2>La Teva Plantilla</h2>
+        <div style="background:#222; padding:15px; border-radius:10px; margin-bottom:20px; display:flex; justify-content:space-between;">
+            <span>Valoració: <b id="teamRating" style="color:var(--primary)">0</b></span>
+            <span>Jugadors: <b id="teamCount">0</b></span>
+        </div>
+        
+        <div id="my-squad" class="card-grid">
+            <p style="color:#777; grid-column:span 3; text-align:center;">No tens jugadors. Ves a la botiga i obre sobres!</p>
+        </div>
+        <br><br>
+        <button class="btn-share" onclick="shareGame()">📤 Compartir joc amb amics</button>
+        <br><br><br>
+    </div>
+
+    <div id="screen-play" class="screen">
+        <h2>Mode Partit</h2>
+        <div class="pack" style="background: linear-gradient(45deg, #e91e63, #9c27b0); color: white;" onclick="startMatch()">
+            <h2>⚽ PARTIT RÀPID</h2>
+            <p>Guanya monedes per fitxar!</p>
+            <p style="font-size:0.8rem; margin-top:10px;">Premi victòria: 500 monedes</p>
+        </div>
+        
+        <div id="game-ui" style="display:none;">
+            <div class="match-box">
+                <div class="scoreboard">
+                    <span id="scoreA">0</span>
+                    <span id="time" style="font-size:0.8rem; color:#aaa;">00:00</span>
+                    <span id="scoreB">0</span>
+                </div>
+                <div class="field">
+                    <div id="ball" class="ball"></div>
+                </div>
+                <div id="commentary" style="padding:10px; font-size:0.8rem; height:60px; overflow:hidden; color:#ccc;">Comença el partit!</div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-atk" onclick="playAction('atk')">⚔️ ATACAR</button>
+                <button class="btn btn-def" onclick="playAction('def')">🛡️ DEFENSAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-store" class="screen">
+        <h2>Botiga de Sobres</h2>
+        
+        <div class="pack" onclick="openPack('bronze')">
+            <h2>🟤 Sobre Bronze</h2>
+            <p>Cost: 200 Monedes</p>
+            <small>Jugadors 60-75 OVR</small>
+        </div>
+
+        <div class="pack" style="background: linear-gradient(45deg, #C0C0C0, #E0E0E0);" onclick="openPack('silver')">
+            <h2>⚪ Sobre Plata</h2>
+            <p>Cost: 500 Monedes</p>
+            <small>Jugadors 70-82 OVR</small>
+        </div>
+
+        <div class="pack" style="background: linear-gradient(45deg, #FFD700, #FFA500);" onclick="openPack('gold')">
+            <h2>🟡 Sobre Or PRO</h2>
+            <p>Cost: 1.500 Monedes</p>
+            <small>Jugadors 80-99 OVR</small>
+        </div>
+    </div>
+
+    <div class="navbar">
+        <button class="nav-btn active" onclick="nav('home', this)"><span>👕</span>Club</button>
+        <button class="nav-btn" onclick="nav('play', this)"><span>🎮</span>Jugar</button>
+        <button class="nav-btn" onclick="nav('store', this)"><span>🛒</span>Botiga</button>
+    </div>
+
+    <div id="modal" class="modal" onclick="this.style.display='none'">
+        <h2 style="color:var(--gold)">NOU JUGADOR!</h2>
+        <div id="walkoutContent" class="walkout">🏃</div>
+        <h3 id="walkoutName">Nom</h3>
+        <p style="color:#aaa;">(Toca per tancar)</p>
+    </div>
+
+    <script>
+        /* --- BASE DE DADES DE JUGADORS --- */
+        const db = [
+            {n:"Lamine Yamal", r:89, p:"ED"}, {n:"Mbappé", r:92, p:"DC"}, {n:"Haaland", r:91, p:"DC"},
+            {n:"Bellingham", r:90, p:"MC"}, {n:"Vinicius Jr", r:91, p:"EI"}, {n:"Rodri", r:90, p:"MCD"},
+            {n:"Pedri", r:86, p:"MC"}, {n:"Gavi", r:85, p:"MC"}, {n:"Lewandowski", r:88, p:"DC"},
+            {n:"De Bruyne", r:91, p:"MC"}, {n:"Ter Stegen", r:89, p:"POR"}, {n:"Courtois", r:90, p:"POR"},
+            {n:"Cubarsí", r:82, p:"DFC"}, {n:"Nico W.", r:85, p:"EI"}, {n:"Kane", r:90, p:"DC"},
+            {n:"Salah", r:89, p:"ED"}, {n:"Van Dijk", r:89, p:"DFC"}, {n:"Araujo", r:86, p:"DFC"},
+            {n:"Foden", r:87, p:"ED"}, {n:"Saka", r:88, p:"ED"}, {n:"Wirtz", r:88, p:"MCO"},
+            {n:"Musiala", r:88, p:"MCO"}, {n:"Bernardo", r:88, p:"MC"}, {n:"Rúben Dias", r:88, p:"DFC"},
+            {n:"Donnarumma", r:87, p:"POR"}, {n:"Oblak", r:86, p:"POR"}, {n:"Griezmann", r:87, p:"SD"},
+            // Relleno
+            {n:"Girona Def", r:75, p:"DFC"}, {n:"Girona Mid", r:76, p:"MC"}, {n:"Girona Fwd", r:78, p:"DC"},
+            {n:"Sevilla Def", r:77, p:"DFC"}, {n:"Betis Mid", r:78, p:"MC"}, {n:"Valencia GK", r:79, p:"POR"},
+            {n:"Celta Aspas", r:81, p:"DC"}, {n:"Villarreal G", r:80, p:"DC"}, {n:"R.Sociedad M", r:82, p:"MC"}
+        ];
+
+        /* --- ESTAT DEL JOC --- */
+        let user = {
+            coins: 1000,
+            squad: [] 
+        };
+
+        // Carregar partida
+        if(localStorage.getItem('fc26_save')) {
+            user = JSON.parse(localStorage.getItem('fc26_save'));
+        }
+
+        /* --- SISTEMA UI --- */
+        window.onload = function() {
+            updateUI();
+            renderSquad();
+        }
+
+        function nav(screenId, btn) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.getElementById('screen-'+screenId).classList.add('active-screen');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+        }
+
+        function updateUI() {
+            document.getElementById('userCoins').innerText = user.coins;
+            localStorage.setItem('fc26_save', JSON.stringify(user));
+            
+            // Calc Rating
+            if(user.squad.length > 0) {
+                let total = user.squad.reduce((a,b) => a + b.r, 0);
+                document.getElementById('teamRating').innerText = Math.floor(total / user.squad.length);
+                document.getElementById('teamCount').innerText = user.squad.length;
+            }
+        }
+
+        function renderSquad() {
+            let container = document.getElementById('my-squad');
+            container.innerHTML = "";
+            if(user.squad.length === 0) {
+                container.innerHTML = "<p style='grid-column:span 3; text-align:center; color:#555;'>No tens jugadors.</p>";
+                return;
+            }
+            // Ordenar per rating
+            user.squad.sort((a,b) => b.r - a.r);
+
+            user.squad.forEach(p => {
+                let type = p.r >= 88 ? 'card-special' : (p.r >= 80 ? 'card-gold' : '');
+                let html = `
+                <div class="fut-card ${type}">
+                    <span class="card-rat" style="color:${p.r>=85?'var(--primary)':'white'}">${p.r}</span>
+                    <span class="card-pos">${p.p}</span>
+                    <div class="card-name">${p.n}</div>
+                </div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        /* --- SOBRES --- */
+        function openPack(type) {
+            let cost = type === 'gold' ? 1500 : (type === 'silver' ? 500 : 200);
+            if(user.coins < cost) { alert("No tens prou monedes! Juga partits."); return; }
+
+            user.coins -= cost;
+            
+            // Lògica de pes
+            let minR = type === 'gold' ? 80 : (type === 'silver' ? 70 : 60);
+            let maxR = type === 'gold' ? 99 : (type === 'silver' ? 82 : 75);
+            
+            // Filtrar db
+            let pool = db.filter(p => p.r >= minR && p.r <= maxR);
+            if(pool.length === 0) pool = db; // Fallback
+
+            // Random player
+            let player = pool[Math.floor(Math.random() * pool.length)];
+            
+            // Add to squad
+            user.squad.push(player);
+            
+            updateUI();
+            renderSquad();
+            showWalkout(player);
+        }
+
+        function showWalkout(p) {
+            let m = document.getElementById('modal');
+            document.getElementById('walkoutName').innerText = p.n + " (" + p.r + ")";
+            
+            let emoji = "👤";
+            if(p.r >= 90) emoji = "🐐";
+            else if(p.r >= 85) emoji = "🔥";
+            
+            document.getElementById('walkoutContent').innerText = emoji;
+            m.style.display = 'flex';
+        }
+
+        /* --- PARTIT --- */
+        let matchInterval;
+        let matchTime = 0;
+        let scores = {a:0, b:0};
+        let ballPos = 50;
+
+        function startMatch() {
+            if(user.squad.length < 3) { alert("Necessites mínim 3 jugadors!"); return; }
+            document.getElementById('game-ui').style.display = 'block';
+            scores = {a:0, b:0};
+            matchTime = 0;
+            ballPos = 50;
+            document.getElementById('commentary').innerText = "Inici del partit!";
+            matchInterval = setInterval(gameLoop, 1000);
+        }
+
+        function gameLoop() {
+            matchTime += 2;
+            document.getElementById('time').innerText = matchTime + ":00";
+            
+            // Random movement if idle
+            if(Math.random() > 0.5) ballPos += (Math.random()*10 - 5);
+            updateBall();
+
+            if(matchTime >= 90) endMatch();
+        }
+
+        function playAction(type) {
+            let teamRating = parseInt(document.getElementById('teamRating').innerText) || 60;
+            let roll = Math.random() * 100;
+
+            if(type === 'atk') {
+                if(teamRating > roll) {
+                    ballPos = 95;
+                    updateBall();
+                    scores.a++;
+                    comment("GOOOOL del teu equip!");
+                    resetBall();
+                } else {
+                    ballPos = 20;
+                    comment("Contraatac rival!");
+                    updateBall();
+                }
+            } else { // DEF
+                if(teamRating > roll) {
+                    ballPos = 50;
+                    comment("Pilota recuperada.");
+                    updateBall();
+                } else {
+                    comment("El rival xuta...");
+                    if(Math.random() > 0.5) {
+                        scores.b++;
+                        comment("GOL del rival.");
+                        resetBall();
+                    } else {
+                        comment("ATURADA del porter!");
+                    }
+                }
+            }
+            updateScore();
+        }
+
+        function updateBall() {
+            let b = document.getElementById('ball');
+            b.style.left = ballPos + "%";
+            b.style.top = (50 + (Math.random()*20 - 10)) + "%";
+        }
+        function resetBall() { ballPos = 50; updateBall(); }
+        function comment(txt) { document.getElementById('commentary').innerText = txt; }
+        function updateScore() {
+            document.getElementById('scoreA').innerText = scores.a;
+            document.getElementById('scoreB').innerText = scores.b;
+        }
+
+        function endMatch() {
+            clearInterval(matchInterval);
+            document.getElementById('game-ui').style.display = 'none';
+            
+            let win = scores.a > scores.b;
+            let coins = win ? 500 : 150;
+            user.coins += coins;
+            
+            alert(`FINAL! ${scores.a}-${scores.b}\nGuanyes ${coins} monedes.`);
+            updateUI();
+        }
+
+        /* --- COMPARTIR --- */
+        function shareGame() {
+            let url = window.location.href;
+            if (navigator.share) {
+                navigator.share({
+                    title: 'FC Ultimate 26',
+                    text: 'Mira el meu equip al joc de futbol definitiu!',
+                    url: url
+                });
+            } else {
+                alert("Copia aquest link: " + url);
+            }
+        }
+    </script>
+</body>
+</html>
